@@ -1,0 +1,21 @@
+{
+  "name": "google-docs",
+  "version": "1.0.0",
+  "description": "Google Docs-style real-time collaborative editor: Operational Transformation with a single owner per document, idempotent ops, optimistic clients, snapshots, version history, presence, ownership failover with epoch fencing",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "server": "node src/server/server.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}

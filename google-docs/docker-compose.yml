@@ -1,0 +1,43 @@
+x-app: &app
+  build: .
+  environment: &env
+    AUTH_SECRET: dev-only-secret-change-me
+    DATABASE_URL: postgres://docs:docs@postgres:5432/docs
+    REDIS_URL: redis://redis:6379
+    SNAPSHOT_EVERY: "50"       # demo: snapshot often so loading uses snapshot + tail
+    SESSION_IDLE_MS: "20000"
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: docs, POSTGRES_PASSWORD: docs, POSTGRES_DB: docs }
+    ports: ["${PG_HOST_PORT:-5432}:5432"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports: ["${REDIS_HOST_PORT:-6379}:6379"]
+    restart: unless-stopped
+
+  init:
+    <<: *app
+    command: ["node", "scripts/init.js"]
+    depends_on: [postgres]
+    restart: "no"
+
+  # Two collaboration servers. Each document is owned (sequenced) by exactly one of them;
+  # clients that reach the other one are redirected. In production: an L7 load balancer that
+  # routes by document id, plus this redirect as the safety net.
+  collab-1:
+    <<: *app
+    environment: { <<: *env, SERVER_ID: collab-1, PUBLIC_HTTP_URL: "http://localhost:${COLLAB1_HOST_PORT:-8091}", PUBLIC_WS_URL: "ws://localhost:${COLLAB1_HOST_PORT:-8091}" }
+    ports: ["${COLLAB1_HOST_PORT:-8091}:8090"]
+
+  collab-2:
+    <<: *app
+    environment: { <<: *env, SERVER_ID: collab-2, PUBLIC_HTTP_URL: "http://localhost:${COLLAB2_HOST_PORT:-8092}", PUBLIC_WS_URL: "ws://localhost:${COLLAB2_HOST_PORT:-8092}" }
+    ports: ["${COLLAB2_HOST_PORT:-8092}:8090"]
