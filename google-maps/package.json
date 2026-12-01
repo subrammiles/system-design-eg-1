@@ -1,0 +1,24 @@
+{
+  "name": "google-maps",
+  "version": "1.0.0",
+  "description": "Google Maps-style system: geohash near-me search, A*/Dijkstra traffic-aware routing, GPS stream -> map-matching -> live traffic, real-time navigation with rerouting, PNG map tiles behind a CDN cache",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "places": "node src/places/server.js",
+    "routing": "node src/routing/server.js",
+    "traffic": "node src/traffic/worker.js",
+    "location": "node src/location/server.js",
+    "tiles": "node src/tiles/server.js",
+    "simulator": "node src/simulator/sim.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}
