@@ -1,0 +1,28 @@
+{
+  "name": "email",
+  "version": "1.0.0",
+  "description": "Gmail-style email system: two federated providers exchanging real SMTP via MX lookup, SPF/DKIM/DMARC, store-once message store + per-user mailbox index, labels, threads, search, spam filtering, retries & bounces",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "api": "node src/api/server.js",
+    "mta": "node src/mta/server.js",
+    "worker": "node src/worker/worker.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.600.0",
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "mailauth": "4.13.3",
+    "mailparser": "3.7.5",
+    "nodemailer": "6.10.1",
+    "pg": "^8.13.0",
+    "selfsigned": "2.4.1",
+    "smtp-server": "3.13.8"
+  }
+}

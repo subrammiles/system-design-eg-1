@@ -1,0 +1,22 @@
+{
+  "name": "flight-booking",
+  "version": "1.0.0",
+  "description": "Flight booking: cached eventually-consistent search + strongly consistent booking (Redis seat locks + optimistic DB locking), reserve->pay->confirm saga with compensation, holds with expiry, dynamic pricing, overbooking, flash-sale queue, GDS circuit breaker",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "search": "node src/search/server.js",
+    "booking": "node src/booking/server.js",
+    "worker": "node src/worker/worker.js",
+    "payment-gateway": "node mocks/paymentGateway.js",
+    "gds": "node mocks/gds.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.0"
+  }
+}

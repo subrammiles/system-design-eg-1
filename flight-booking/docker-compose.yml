@@ -1,0 +1,60 @@
+x-app: &app
+  build: .
+  environment: &env
+    AUTH_SECRET: dev-only-secret-change-me
+    DATABASE_URL: postgres://flights:flights@postgres:5432/flights
+    SEARCH_DATABASE_URL: postgres://search_reader:search@postgres:5432/flights   # read-only role (replica stand-in)
+    REDIS_URL: redis://redis:6379
+    PAYMENT_GATEWAY_URL: http://payment-gateway:4001
+    GDS_URL: http://gds:4101
+    ALLOW_CUSTOM_HOLD_TTL: "true"   # demo: lets a test shorten a hold to see it expire
+    ADMISSION_RATE: "40"            # flash-sale waiting room admits 40 people/second
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: flights, POSTGRES_PASSWORD: flights, POSTGRES_DB: flights }
+    ports: ["${PG_HOST_PORT:-5432}:5432"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  init:
+    <<: *app
+    command: ["node", "scripts/init.js"]
+    depends_on: [postgres]
+    restart: "no"
+
+  booking:
+    <<: *app
+    command: ["node", "src/booking/server.js"]
+    ports: ["${BOOKING_HOST_PORT:-3201}:3001"]
+    deploy: { replicas: 1 }
+
+  search:
+    <<: *app
+    command: ["node", "src/search/server.js"]
+    ports: ["${SEARCH_HOST_PORT:-3202}:3002"]
+
+  worker:
+    <<: *app
+    command: ["node", "src/worker/worker.js"]
+
+  # ---- external systems (mocks) ----
+  payment-gateway:
+    build: .
+    command: ["node", "mocks/paymentGateway.js"]
+    ports: ["${GATEWAY_HOST_PORT:-4001}:4001"]
+    restart: unless-stopped
+
+  gds:
+    build: .
+    command: ["node", "mocks/gds.js"]
+    ports: ["${GDS_HOST_PORT:-4101}:4101"]
+    restart: unless-stopped

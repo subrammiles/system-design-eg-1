@@ -1,0 +1,143 @@
+# Two independent mail providers on a private "internet":
+#   alpha.test  (DMARC p=reject)      beta.test  (DMARC p=quarantine)
+# They only know each other through DNS (CoreDNS: MX, SPF, DKIM, DMARC) and talk real SMTP.
+#
+# Static IPs matter: SPF says which IP may send for a domain (the provider's worker),
+# MX says where its inbound SMTP server is.
+
+x-app: &app
+  build: .
+  volumes: ["mailconf:/conf:ro"]
+  restart: unless-stopped
+
+x-alpha: &alpha
+  MAIL_DOMAIN: alpha.test
+  PROVIDER_NAME: Alpha Mail
+  DATABASE_URL: postgres://mail:mail@postgres:5432/alpha
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT: http://s3:9090
+  DNS_SERVER: 172.30.0.2
+  DELIVERY_MAX_ATTEMPTS: "3"
+  DELIVERY_RETRY_BASE_MS: "2000"   # demo: retry after 2s, 8s (production: minutes -> hours)
+  SMTP_TIMEOUT_MS: "3000"
+
+x-beta: &beta
+  MAIL_DOMAIN: beta.test
+  PROVIDER_NAME: Beta Mail
+  DATABASE_URL: postgres://mail:mail@postgres:5432/beta
+  REDIS_URL: redis://redis:6379/1
+  S3_ENDPOINT: http://s3:9090
+  DNS_SERVER: 172.30.0.2
+  DELIVERY_MAX_ATTEMPTS: "3"
+  DELIVERY_RETRY_BASE_MS: "2000"
+  SMTP_TIMEOUT_MS: "3000"
+
+networks:
+  mailnet:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25   # dynamic IPs here; static ones below .128
+
+volumes:
+  mailconf:
+
+services:
+  # ---------------- shared infrastructure ----------------
+  keygen:
+    build: .
+    command: ["node", "scripts/keygen.js"]
+    volumes: ["mailconf:/conf"]
+    user: root
+    restart: "no"
+    networks: [mailnet]
+
+  dns:
+    image: coredns/coredns:1.11.3
+    command: ["-conf", "/conf/Corefile"]
+    volumes: ["mailconf:/conf:ro"]
+    depends_on: { keygen: { condition: service_completed_successfully } }
+    networks: { mailnet: { ipv4_address: 172.30.0.2 } }
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: mail, POSTGRES_PASSWORD: mail, POSTGRES_DB: mail }
+    ports: ["${PG_HOST_PORT:-5432}:5432"]
+    networks: [mailnet]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    networks: [mailnet]
+    restart: unless-stopped
+
+  s3:
+    image: adobe/s3mock:3.12.0
+    networks: [mailnet]
+    restart: unless-stopped
+
+  # ---------------- provider: alpha.test ----------------
+  alpha-init:
+    <<: *app
+    command: ["node", "scripts/init.js"]
+    environment: *alpha
+    depends_on: [postgres, s3]
+    restart: "no"
+    networks: [mailnet]
+
+  alpha-api:
+    <<: *app
+    command: ["node", "src/api/server.js"]
+    environment: *alpha
+    ports: ["${ALPHA_API_PORT:-3101}:3000"]
+    depends_on: { alpha-init: { condition: service_completed_successfully } }
+    networks: [mailnet]
+
+  alpha-mta:
+    <<: *app
+    command: ["node", "src/mta/server.js"]
+    environment: *alpha
+    ports: ["${ALPHA_SMTP_PORT:-2525}:25", "${ALPHA_SUBMISSION_PORT:-5871}:587"]
+    depends_on: { alpha-init: { condition: service_completed_successfully }, dns: { condition: service_started } }
+    networks: { mailnet: { ipv4_address: 172.30.0.10 } }
+
+  alpha-worker:
+    <<: *app
+    command: ["node", "src/worker/worker.js"]
+    environment: *alpha
+    depends_on: { alpha-init: { condition: service_completed_successfully }, dns: { condition: service_started } }
+    networks: { mailnet: { ipv4_address: 172.30.0.11 } }   # alpha.test's SPF-authorized sending IP
+
+  # ---------------- provider: beta.test ----------------
+  beta-init:
+    <<: *app
+    command: ["node", "scripts/init.js"]
+    environment: *beta
+    depends_on: [postgres, s3]
+    restart: "no"
+    networks: [mailnet]
+
+  beta-api:
+    <<: *app
+    command: ["node", "src/api/server.js"]
+    environment: *beta
+    ports: ["${BETA_API_PORT:-3102}:3000"]
+    depends_on: { beta-init: { condition: service_completed_successfully } }
+    networks: [mailnet]
+
+  beta-mta:
+    <<: *app
+    command: ["node", "src/mta/server.js"]
+    environment: *beta
+    ports: ["${BETA_SMTP_PORT:-2526}:25", "${BETA_SUBMISSION_PORT:-5872}:587"]
+    depends_on: { beta-init: { condition: service_completed_successfully }, dns: { condition: service_started } }
+    networks: { mailnet: { ipv4_address: 172.30.0.20 } }
+
+  beta-worker:
+    <<: *app
+    command: ["node", "src/worker/worker.js"]
+    environment: *beta
+    depends_on: { beta-init: { condition: service_completed_successfully }, dns: { condition: service_started } }
+    networks: { mailnet: { ipv4_address: 172.30.0.21 } }
