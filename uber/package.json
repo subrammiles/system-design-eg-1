@@ -1,0 +1,28 @@
+{
+  "name": "uber",
+  "version": "1.0.0",
+  "description": "Uber-style ride hailing: WebSocket gateways, Redis GEO hot path + Kafka + Cassandra, DISCO-style dispatch partitioned by cell, road-network ETAs, batched offers with first-accept-wins, trip state machine, upfront + surge pricing, payment saga, ratings, live tracking fan-out",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "ws-gateway": "node src/ws-gateway/server.js",
+    "api": "node src/api/server.js",
+    "dispatch": "node src/dispatch/worker.js",
+    "payments": "node src/payments/worker.js",
+    "analytics": "node src/analytics/worker.js",
+    "jobs": "node src/jobs/worker.js",
+    "sim": "node sim/drivers.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "diagram": "node scripts/diagram.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "cassandra-driver": "^4.7.2",
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}
