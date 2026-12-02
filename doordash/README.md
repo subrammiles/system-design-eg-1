@@ -190,8 +190,8 @@ All 50 checks passed.
 ```
 
 The demo opens its own restaurants and couriers in empty corners of the city, while the simulated
-marketplace keeps running in the centre. It is re-runnable and passed **4 consecutive runs** on one
-stack. During those runs the background simulation delivered 101 orders, 9 of them as 2-order
+marketplace keeps running in the centre. It is re-runnable: it passed **4 consecutive runs** on one stack,
+then 2 more on a freshly built one. During those runs the background simulation delivered 101 orders, 9 of them as 2-order
 batches, and ClickHouse stored about 20k pings with an average drift of 2.4 m.
 
 ## Bugs found while building it
