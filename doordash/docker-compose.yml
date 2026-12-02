@@ -1,0 +1,100 @@
+x-app: &app
+  build: .
+  environment: &env
+    CITY: blr
+    AUTH_SECRET: dev-only-secret-change-me
+    ADMIN_KEY: dev-admin-key
+    DATABASE_URL: postgres://dd:dd@postgres:5432/doordash
+    REDIS_URL: redis://redis:6379
+    KAFKA_BROKERS: kafka:9092
+    ES_URL: http://elasticsearch:9200
+    CLICKHOUSE_URL: http://dd:dd@clickhouse:8123/?database=doordash
+    PAYMENT_GATEWAY_URL: http://payment-gateway:4001
+    API_URL: http://api-1:3000
+    WS_URL: ws://gateway:80/ws
+    PORT: "3000"
+    KAFKAJS_NO_PARTITIONER_WARNING: "1"
+    # demo-friendly timings (production values in src/shared/config.js)
+    PICKUP_LEAD_S: "20"          # prod 300: start matching 5 min before the food is ready
+    OFFER_TIMEOUT_MS: "5000"     # prod 15000
+    ACCEPT_TIMEOUT_S: "20"       # prod 120: restaurant must accept within this
+    CANCEL_GRACE_S: "10"         # prod 60: full refund within this after ordering
+    MENU_CDN_TTL_S: "10"         # prod 60
+    MAX_JUMP_KMH: "600"          # simulators run on compressed time; real GPS uses 150
+  depends_on:
+    init: { condition: service_completed_successfully }
+  restart: unless-stopped
+
+services:
+  # ---------------- data
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: dd, POSTGRES_PASSWORD: dd, POSTGRES_DB: doordash }
+    ports: ["${PG_HOST_PORT:-5440}:5432"]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["${REDIS_HOST_PORT:-6391}:6379"]
+    restart: unless-stopped
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    restart: unless-stopped
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    healthcheck: { test: ["CMD-SHELL", "curl -sf localhost:9200/_cluster/health"], interval: 5s, timeout: 5s, retries: 60 }
+    restart: unless-stopped
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    environment: { CLICKHOUSE_USER: dd, CLICKHOUSE_PASSWORD: dd, CLICKHOUSE_DB: doordash, CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1" }
+    ulimits: { nofile: { soft: 262144, hard: 262144 } }
+    restart: unless-stopped
+  init:
+    <<: *app
+    command: ["node", "scripts/init.js"]
+    depends_on: { postgres: { condition: service_started }, kafka: { condition: service_started }, elasticsearch: { condition: service_healthy }, clickhouse: { condition: service_started } }
+    restart: "no"
+
+  # ---------------- services
+  api-1: { <<: *app, command: ["node", "src/api/server.js"], environment: { <<: *env, INSTANCE_ID: api-1 } }
+  api-2: { <<: *app, command: ["node", "src/api/server.js"], environment: { <<: *env, INSTANCE_ID: api-2 } }
+  ws-gateway-1: { <<: *app, command: ["node", "src/ws-gateway/server.js"], environment: { <<: *env, GATEWAY_ID: ws-1 } }
+  ws-gateway-2: { <<: *app, command: ["node", "src/ws-gateway/server.js"], environment: { <<: *env, GATEWAY_ID: ws-2 } }
+  location-sink: { <<: *app, command: ["node", "src/workers/location-sink.js"] }
+  dispatch:
+    <<: *app
+    command: ["node", "src/dispatch/worker.js"]
+    deploy: { replicas: 2 }
+  orders: { <<: *app, command: ["node", "src/workers/orders.js"] }
+  notifications: { <<: *app, command: ["node", "src/workers/notifications.js"] }
+  indexer: { <<: *app, command: ["node", "src/workers/indexer.js"] }
+  jobs: { <<: *app, command: ["node", "src/workers/jobs.js"] }
+
+  # ---------------- edge
+  gateway:
+    image: nginx:1.27-alpine
+    volumes: ["./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
+    ports: ["${GATEWAY_HOST_PORT:-8081}:80"]
+    depends_on: [api-1, api-2, ws-gateway-1, ws-gateway-2]
+    restart: unless-stopped
+
+  # ---------------- outside world (mocks / simulation)
+  payment-gateway: { build: ., command: ["node", "mocks/paymentGateway.js"], restart: unless-stopped }
+  sim: { <<: *app, command: ["node", "sim/fleet.js"], environment: { <<: *env, SIM_COURIERS: "30", SIM_ORDERS_PER_MIN: "4", SIM_SPEEDUP: "5" }, depends_on: [gateway] }

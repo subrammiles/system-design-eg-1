@@ -1,0 +1,30 @@
+{
+  "name": "doordash",
+  "version": "1.0.0",
+  "description": "Food delivery (DoorDash / Uber Eats style): CQRS discovery (Elasticsearch + Redis + CDN), order saga with payments/refunds/rewards, just-in-time two-stage courier dispatch on an H3 grid with batching, Kafka location pipeline (Redis real-time + ClickHouse analytics), snap-to-road, request collapsing",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "api": "node src/api/server.js",
+    "ws-gateway": "node src/ws-gateway/server.js",
+    "dispatch": "node src/dispatch/worker.js",
+    "orders": "node src/workers/orders.js",
+    "notifications": "node src/workers/notifications.js",
+    "indexer": "node src/workers/indexer.js",
+    "location-sink": "node src/workers/location-sink.js",
+    "jobs": "node src/workers/jobs.js",
+    "sim": "node sim/fleet.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "diagram": "node scripts/diagram.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "h3-js": "^4.1.0",
+    "ioredis": "^5.4.1",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.13.0",
+    "ws": "^8.18.0"
+  }
+}
