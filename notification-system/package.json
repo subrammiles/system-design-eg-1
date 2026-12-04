@@ -1,0 +1,21 @@
+{
+  "name": "notification-system",
+  "version": "1.0.0",
+  "description": "Notification system: idempotent API, preferences / opt-out / quiet hours / frequency caps, templates, priority lanes on Redis streams, per-channel workers with retries + backoff + DLQ, provider failover with a shared circuit breaker, campaign fan-out, in-app inbox with SSE",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "api": "node src/api/server.js",
+    "worker": "node src/worker/worker.js",
+    "scheduler": "node src/scheduler/scheduler.js",
+    "providers": "node src/providers/server.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.0"
+  }
+}

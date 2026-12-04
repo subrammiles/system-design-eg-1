@@ -114,7 +114,7 @@ Eviction policies (LRU, LFU) and cache invalidation
 
 Partitions, offsets, consumer groups, delivery guarantees
 
-Where to see it here: url-shortener (rate limiter, ID generator, cache), messaging (Kafka), uber (consistent hashing)
+Where to see it here: rate-limiter (4 algorithms as Redis Lua scripts, fail-open fallback), key-value-store (consistent hashing, N/R/W quorums, vector clocks, hinted handoff), url-shortener (ID generator, cache), messaging (Kafka)
 
 
 7. File Storage and Sync
@@ -135,6 +135,8 @@ Pre-signed upload/download URLs
 
 Sharing and permissions
 
+Where to see it here: Part 2 dropbox (content-defined chunking, SHA-256 dedupe, journal + long-poll sync, conflicted copies, versions)
+
 
 8. Search and Typeahead
 
@@ -152,7 +154,7 @@ Precomputing results offline vs serving online
 
 Caching hot prefixes
 
-Where to see it here: web-crawler (the crawl side), amazon and linkedin (Elasticsearch)
+Where to see it here: typeahead (trie with top-K per node, stream roll-up, time decay, versioned snapshots hot-swapped), web-crawler (the crawl side), amazon and linkedin (Elasticsearch)
 
 
 9. Notification System
@@ -169,7 +171,7 @@ User preferences, rate limits per user, quiet hours
 
 Third-party providers (APNs, FCM, Twilio) behind a queue
 
-Where to see it here: messaging (notification-worker), twitter and linkedin (notifier)
+Where to see it here: notification-system (priority lanes, retries + DLQ, provider failover + circuit breaker, quiet hours, frequency caps), messaging (notification-worker), twitter and linkedin (notifier)
 
 
 10. Payments and Money
@@ -205,7 +207,7 @@ Preventing double booking (locks, optimistic concurrency)
 
 Virtual waiting room for flash sales
 
-Where to see it here: flight-booking
+Where to see it here: Part 2 ticketmaster (atomic seat holds in Redis Lua, waiting room, Postgres as the final arbiter), flight-booking
 
 
 12. Proximity and Location Services

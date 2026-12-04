@@ -1,0 +1,15 @@
+{
+  "name": "key-value-store",
+  "version": "1.0.0",
+  "description": "Dynamo-style distributed key-value store: consistent hashing with virtual nodes, N=3 replication, tunable quorums (R/W), sloppy quorum + hinted handoff, vector clocks with siblings, read repair, heartbeat failure detection, append-only log with compaction",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "node": "node src/node/server.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

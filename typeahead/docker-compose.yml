@@ -1,0 +1,50 @@
+x-app: &app
+  build: .
+  environment: &env
+    DATABASE_URL: postgres://typeahead:typeahead@postgres:5432/typeahead
+    REDIS_URL: redis://redis:6379
+    BUILD_INTERVAL_MS: "8000"   # rebuild the trie every 8 s (hourly or daily in production)
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: typeahead, POSTGRES_PASSWORD: typeahead, POSTGRES_DB: typeahead }
+    ports: ["${PG_HOST_PORT:-5460}:5432"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports: ["${REDIS_HOST_PORT:-6411}:6379"]
+    restart: unless-stopped
+
+  init:
+    <<: *app
+    command: ["node", "scripts/init.js"]   # schema + ~6,000 seed queries with 30 days of history
+    depends_on: [postgres, redis]
+    restart: "no"
+
+  search-api:
+    <<: *app
+    command: ["node", "src/search-api/server.js"]
+    ports: ["${SEARCH_HOST_PORT:-3401}:3000"]
+
+  aggregator:
+    <<: *app
+    command: ["node", "src/aggregator/worker.js"]
+
+  # Two identical suggest servers, as behind a load balancer. Each holds the whole trie in memory.
+  suggest-1:
+    <<: *app
+    command: ["node", "src/suggest/server.js"]
+    environment: { <<: *env, INSTANCE: suggest-1 }
+    ports: ["${SUGGEST1_HOST_PORT:-3402}:3000"]
+
+  suggest-2:
+    <<: *app
+    command: ["node", "src/suggest/server.js"]
+    environment: { <<: *env, INSTANCE: suggest-2 }
+    ports: ["${SUGGEST2_HOST_PORT:-3403}:3000"]

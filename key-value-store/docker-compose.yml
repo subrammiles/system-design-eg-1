@@ -1,0 +1,68 @@
+x-node: &node
+  build: .
+  restart: unless-stopped
+
+# Five identical storage nodes. There is no master: a client can send any request to any node,
+# and that node coordinates it. Each node keeps its data in an append-only log on its own volume.
+services:
+  node-1:
+    <<: *node
+    environment:
+      NODE_ID: node-1
+      PEERS: node-1=http://node-1:7000,node-2=http://node-2:7000,node-3=http://node-3:7000,node-4=http://node-4:7000,node-5=http://node-5:7000
+      N: "3"       # replicas per key
+      R: "2"       # replies needed for a read   (R + W > N -> a read always sees the latest write)
+      W: "2"       # acks needed for a write
+    volumes: ["node-1-data:/data"]
+    ports: ["${NODE1_HOST_PORT:-7001}:7000"]
+
+  node-2:
+    <<: *node
+    environment:
+      NODE_ID: node-2
+      PEERS: node-1=http://node-1:7000,node-2=http://node-2:7000,node-3=http://node-3:7000,node-4=http://node-4:7000,node-5=http://node-5:7000
+      N: "3"       # replicas per key
+      R: "2"       # replies needed for a read   (R + W > N -> a read always sees the latest write)
+      W: "2"       # acks needed for a write
+    volumes: ["node-2-data:/data"]
+    ports: ["${NODE2_HOST_PORT:-7002}:7000"]
+
+  node-3:
+    <<: *node
+    environment:
+      NODE_ID: node-3
+      PEERS: node-1=http://node-1:7000,node-2=http://node-2:7000,node-3=http://node-3:7000,node-4=http://node-4:7000,node-5=http://node-5:7000
+      N: "3"       # replicas per key
+      R: "2"       # replies needed for a read   (R + W > N -> a read always sees the latest write)
+      W: "2"       # acks needed for a write
+    volumes: ["node-3-data:/data"]
+    ports: ["${NODE3_HOST_PORT:-7003}:7000"]
+
+  node-4:
+    <<: *node
+    environment:
+      NODE_ID: node-4
+      PEERS: node-1=http://node-1:7000,node-2=http://node-2:7000,node-3=http://node-3:7000,node-4=http://node-4:7000,node-5=http://node-5:7000
+      N: "3"       # replicas per key
+      R: "2"       # replies needed for a read   (R + W > N -> a read always sees the latest write)
+      W: "2"       # acks needed for a write
+    volumes: ["node-4-data:/data"]
+    ports: ["${NODE4_HOST_PORT:-7004}:7000"]
+
+  node-5:
+    <<: *node
+    environment:
+      NODE_ID: node-5
+      PEERS: node-1=http://node-1:7000,node-2=http://node-2:7000,node-3=http://node-3:7000,node-4=http://node-4:7000,node-5=http://node-5:7000
+      N: "3"       # replicas per key
+      R: "2"       # replies needed for a read   (R + W > N -> a read always sees the latest write)
+      W: "2"       # acks needed for a write
+    volumes: ["node-5-data:/data"]
+    ports: ["${NODE5_HOST_PORT:-7005}:7000"]
+
+volumes:
+  node-1-data:
+  node-2-data:
+  node-3-data:
+  node-4-data:
+  node-5-data:

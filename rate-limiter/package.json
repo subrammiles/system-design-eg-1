@@ -1,0 +1,17 @@
+{
+  "name": "rate-limiter",
+  "version": "1.0.0",
+  "description": "Distributed rate limiter: API gateway instances sharing limits in Redis via atomic Lua scripts (fixed window, sliding log, sliding window counter, token bucket), per-tier rules with hot reload, standard RateLimit headers, fail-open with local fallback when Redis is down",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "gateway": "node src/gateway/server.js",
+    "backend": "node src/backend/server.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1"
+  }
+}

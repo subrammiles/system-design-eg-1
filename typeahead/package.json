@@ -1,0 +1,20 @@
+{
+  "name": "typeahead",
+  "version": "1.0.0",
+  "description": "Search autocomplete (typeahead): query log stream -> aggregator with time-decayed counts -> offline trie build with top-K per node -> versioned snapshots hot-swapped into in-memory suggest servers; personalization, blocklist, CDN-friendly caching",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "search-api": "node src/search-api/server.js",
+    "suggest": "node src/suggest/server.js",
+    "aggregator": "node src/aggregator/worker.js",
+    "init": "node scripts/init.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ioredis": "^5.4.1",
+    "pg": "^8.13.0"
+  }
+}

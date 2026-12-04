@@ -1,0 +1,33 @@
+x-app: &app
+  build: .
+  environment: &env
+    REDIS_URL: redis://redis:6379
+    BACKEND_URL: http://backend:4000
+    GATEWAY_COUNT: "2"          # used to split the limit when falling back to local limiting
+  restart: unless-stopped
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["${REDIS_HOST_PORT:-6410}:6379"]
+    restart: unless-stopped
+
+  backend:
+    <<: *app
+    command: ["node", "src/backend/server.js"]
+    ports: ["${BACKEND_HOST_PORT:-3303}:4000"] # exposed only so the demo can read /stats
+
+  # Two gateway instances, as behind a load balancer. They share every limit through Redis.
+  gateway-1:
+    <<: *app
+    command: ["node", "src/gateway/server.js"]
+    environment: { <<: *env, INSTANCE: gateway-1 }
+    ports: ["${GATEWAY1_HOST_PORT:-3301}:3000"]
+    depends_on: [redis, backend]
+
+  gateway-2:
+    <<: *app
+    command: ["node", "src/gateway/server.js"]
+    environment: { <<: *env, INSTANCE: gateway-2 }
+    ports: ["${GATEWAY2_HOST_PORT:-3302}:3000"]
+    depends_on: [redis, backend]

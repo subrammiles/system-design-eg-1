@@ -1,0 +1,64 @@
+x-app: &app
+  build: .
+  environment: &env
+    DATABASE_URL: postgres://notify:notify@postgres:5432/notify
+    REDIS_URL: redis://redis:6379
+    PROVIDERS_URL: http://providers:3000
+    # Demo-speed settings (production values in brackets)
+    RETRY_BASE_MS: "200"          # backoff 200 ms, 400 ms, 800 ms ... [30 s, 1 min, 2 min ...]
+    MAX_ATTEMPTS: "4"             # then the delivery goes to the dead-letter queue [5-10]
+    PROVIDER_TIMEOUT_MS: "800"
+    CIRCUIT_THRESHOLD: "3"        # consecutive failures that open a provider's circuit
+    CIRCUIT_OPEN_MS: "3000"       # how long it stays open [30 s]
+    MARKETING_DAILY_CAP: "2"      # marketing notifications per user per day
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: notify, POSTGRES_PASSWORD: notify, POSTGRES_DB: notify }
+    ports: ["${PG_HOST_PORT:-5461}:5432"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports: ["${REDIS_HOST_PORT:-6412}:6379"]
+    restart: unless-stopped
+
+  init:
+    <<: *app
+    command: ["node", "scripts/init.js"]   # schema + templates
+    depends_on: [postgres, redis]
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["node", "src/api/server.js"]
+    ports: ["${API_HOST_PORT:-3501}:3000"]
+
+  # Fake email / SMS / push vendors (SendGrid, Twilio, FCM ...), with switchable failure modes.
+  providers:
+    <<: *app
+    command: ["node", "src/providers/server.js"]
+    environment: { MOCK_LATENCY_MS: "100" }
+    depends_on: []
+    ports: ["${PROVIDERS_HOST_PORT:-3502}:3000"]
+
+  # Two identical workers: one consumer group per channel stream, so they share the work.
+  worker-1:
+    <<: *app
+    command: ["node", "src/worker/worker.js"]
+    environment: { <<: *env, INSTANCE: worker-1 }
+
+  worker-2:
+    <<: *app
+    command: ["node", "src/worker/worker.js"]
+    environment: { <<: *env, INSTANCE: worker-2 }
+
+  # Releases delayed deliveries (quiet hours, retries), fans out campaigns, re-enqueues lost work.
+  scheduler:
+    <<: *app
+    command: ["node", "src/scheduler/scheduler.js"]
