@@ -115,6 +115,15 @@ export function geohashCellSize(precision, lat) {
   };
 }
 
+/** Upper bound on how many cells of a precision a lat/lon box can touch (O(1), no enumeration). */
+function cellCountForBox(latLo, latHi, lonLo, lonHi, precision) {
+  const lonBits = Math.ceil((5 * precision) / 2);
+  const latBits = Math.floor((5 * precision) / 2);
+  const w = 360 / 2 ** lonBits;
+  const h = 180 / 2 ** latBits;
+  return (Math.floor((latHi - latLo) / h) + 2) * (Math.floor((lonHi - lonLo) / w) + 2);
+}
+
 /** All geohash cells of a precision that intersect a lat/lon box. */
 function cellsForBox(latLo, latHi, lonLo, lonHi, precision) {
   const b = geohashBounds(geohashEncode(latLo, lonLo, precision));
@@ -139,6 +148,9 @@ export function coveringCells(lat, lon, radius, maxCells = 24) {
   const dLat = (radius / R) * (180 / Math.PI);
   const dLon = dLat / Math.cos(rad(lat));
   for (let p = 9; p >= 1; p--) {
+    // Skip precisions that obviously need too many cells *before* enumerating them: at p=9 a
+    // 3 km radius would otherwise generate ~1.5M geohashes just to discover it's too many.
+    if (cellCountForBox(lat - dLat, lat + dLat, lon - dLon, lon + dLon, p) > maxCells * 4) continue;
     const cells = cellsForBox(lat - dLat, lat + dLat, lon - dLon, lon + dLon, p);
     if (cells.length <= maxCells) return { precision: p, cells };
   }

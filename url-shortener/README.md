@@ -97,7 +97,12 @@ design calls for, without hot alphabetical ranges.
 ```bash
 docker compose up -d --build        # redis, dynamodb-local, tables, 3 services
 # port clash? REDIS_HOST_PORT=6390 DYNAMO_HOST_PORT=8001 docker compose up -d --build
+npm install
+npm run demo                        # end-to-end walkthrough of everything below, every step asserts (~20 s)
+docker compose down -v
 ```
+
+Or try it by hand:
 
 ```bash
 # create

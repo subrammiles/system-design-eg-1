@@ -13,7 +13,8 @@
     "janitor": "node src/janitor/worker.js",
     "test-site": "node test-site/server.js",
     "init": "node scripts/init.js",
-    "test": "node --test --test-concurrency=1 test/*.test.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "demo": "node scripts/demo.js"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.600.0",

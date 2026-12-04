@@ -11,7 +11,8 @@
     "redirect-service": "node src/redirect-service/server.js",
     "analytics-worker": "node src/analytics-worker/worker.js",
     "create-tables": "node scripts/create-tables.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "demo": "node scripts/demo.js"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.600.0",

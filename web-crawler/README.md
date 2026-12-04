@@ -151,7 +151,10 @@ Statuses: `PENDING`, `FETCHED`, `NOT_MODIFIED`, `DUPLICATE`, `REDIRECTED`, `BLOC
 ```bash
 docker compose up -d --build
 # Port clash? REDIS_HOST_PORT=6391 DYNAMO_HOST_PORT=8001 S3_HOST_PORT=9091 docker compose up -d --build
+npm install
+npm run demo        # seeds the test site, waits for the crawl, asserts every row of the table below (~2 min)
 
+# or by hand:
 curl -XPOST localhost:4000/seeds -H 'content-type: application/json' \
   -d '{"urls":["http://site-a:5000/","http://site-b:5000/"]}'
 
