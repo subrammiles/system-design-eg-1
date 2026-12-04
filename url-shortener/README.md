@@ -59,6 +59,9 @@ reach Redis. L2 is Redis (24h TTL, capped at the link's expiry). A miss goes to 
 - Unknown codes are negatively cached for 60s.
 - Concurrent misses for one code are combined into a single DB read (stampede protection).
 - Expiry is re-checked on every read, because DynamoDB TTL deletion is eventual.
+- Invalidation is broadcast over Redis pub/sub (`url-invalidations`). Each redirect server drops
+  its L1 copy at once, so a link disabled by the safety check stops redirecting immediately
+  instead of up to 60 s later. The L1 TTL stays as the safety net if a message is missed.
 
 **302, not 301.** A 301 is cached by browsers, so later clicks never reach the service and
 analytics are lost. The service always returns 302.

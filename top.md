@@ -90,3 +90,217 @@ Write vs read heavy systems
 Caching feeds
 
 Graph data models
+
+6. Infrastructure Building Blocks (asked on their own, and inside every other design)
+Design a Rate Limiter
+
+Design a Distributed Cache (Redis / Memcached)
+
+Design a Key-Value Store (DynamoDB / Cassandra)
+
+Design a Unique ID Generator (Snowflake)
+
+Design a Distributed Message Queue (Kafka)
+
+Concepts tested
+
+Token bucket vs sliding window
+
+Consistent hashing and virtual nodes
+
+Replication, quorum reads/writes (N, R, W)
+
+Eviction policies (LRU, LFU) and cache invalidation
+
+Partitions, offsets, consumer groups, delivery guarantees
+
+Where to see it here: url-shortener (rate limiter, ID generator, cache), messaging (Kafka), uber (consistent hashing)
+
+
+7. File Storage and Sync
+
+Design Google Drive
+
+Design Dropbox
+
+Concepts tested
+
+Chunking files and content-addressed storage (dedupe)
+
+Metadata DB vs blob storage (S3)
+
+Sync across devices, conflict resolution
+
+Pre-signed upload/download URLs
+
+Sharing and permissions
+
+
+8. Search and Typeahead
+
+Design Search Autocomplete (Typeahead)
+
+Design Google Search
+
+Concepts tested
+
+Trie / prefix index, top-K per prefix
+
+Inverted index, ranking (TF-IDF, PageRank)
+
+Precomputing results offline vs serving online
+
+Caching hot prefixes
+
+Where to see it here: web-crawler (the crawl side), amazon and linkedin (Elasticsearch)
+
+
+9. Notification System
+
+Design a Notification Service (push, SMS, email)
+
+Concepts tested
+
+Fan-out to millions of devices
+
+Priority queues, retries, deduplication
+
+User preferences, rate limits per user, quiet hours
+
+Third-party providers (APNs, FCM, Twilio) behind a queue
+
+Where to see it here: messaging (notification-worker), twitter and linkedin (notifier)
+
+
+10. Payments and Money
+
+Design a Payment System (Stripe)
+
+Design a Digital Wallet
+
+Concepts tested
+
+Idempotency keys (never charge twice)
+
+Double-entry ledger
+
+Saga / reconciliation with the payment provider
+
+Exactly-once effects on top of at-least-once delivery
+
+Where to see it here: splitwise (ledger), amazon (payment webhooks), poker (double-entry chips)
+
+
+11. Booking and Reservations
+
+Design Ticketmaster (concert tickets)
+
+Design a Hotel Booking System (Airbnb / Booking.com)
+
+Concepts tested
+
+Seat / room holds with expiry
+
+Preventing double booking (locks, optimistic concurrency)
+
+Virtual waiting room for flash sales
+
+Where to see it here: flight-booking
+
+
+12. Proximity and Location Services
+
+Design Yelp / Nearby Places
+
+Design Find My Friends
+
+Concepts tested
+
+Geohash, quadtree, S2 / H3 cells
+
+Read-heavy static data vs write-heavy moving data
+
+Where to see it here: google-maps (geohash), uber (Redis GEO), doordash (H3)
+
+
+13. Leaderboards and Counting
+
+Design a Real-time Leaderboard (gaming)
+
+Design Top-K / Trending (heavy hitters)
+
+Design Ad Click Aggregation
+
+Concepts tested
+
+Redis sorted sets
+
+Count-Min Sketch, approximate counting
+
+Stream processing with windows (tumbling, sliding), late events
+
+Lambda vs Kappa architecture
+
+Where to see it here: poker (Redis leaderboard), twitter (trending hashtags), youtube (view counters)
+
+
+14. Monitoring and Logging
+
+Design a Metrics Monitoring and Alerting System (Prometheus / Datadog)
+
+Design a Distributed Logging System (ELK)
+
+Concepts tested
+
+Time-series storage, downsampling, retention
+
+Push vs pull collection
+
+Alert rules without alert storms
+
+
+15. Job Scheduling and Workflows
+
+Design a Distributed Job Scheduler (cron at scale)
+
+Design a Code Judge (LeetCode)
+
+Concepts tested
+
+Leases and at-least-once execution
+
+Delayed queues, retries with backoff
+
+Sandboxing untrusted code
+
+Where to see it here: web-crawler (leases, delayed retries), netflix and youtube (transcoding DAG workers)
+
+
+16. Music Streaming
+
+Design Spotify
+
+Concepts tested
+
+Audio chunks over a CDN, offline downloads
+
+Playlists and listening history at scale
+
+Recommendations (collaborative filtering)
+
+Where to see it here: netflix (streaming + CDN), instagram (matrix factorization)
+
+
+17. Trading and Financial Systems
+
+Design a Stock Exchange / Order Matching Engine
+
+Concepts tested
+
+Order book, price-time priority matching
+
+Single-threaded deterministic engine + event log
+
+Ultra-low latency, sequencing, replay
+
+Where to see it here: poker (deterministic event-sourced engine, one actor per table)

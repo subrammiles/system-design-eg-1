@@ -24,6 +24,11 @@ const resolver = new Resolver({
     negativeTtlSeconds: config.cache.negativeTtlSeconds,
   }),
 });
+// Listen for invalidations (link disabled / changed) so the L1 cache never serves them for long.
+resolver.cache.subscribeToInvalidations(createRedis()).catch((err) => {
+  console.error('[redirect-service] invalidation subscribe failed (L1 TTL still applies):', err.message);
+});
+
 const events = new ClickEventPublisher({
   redis,
   stream: config.analytics.stream,

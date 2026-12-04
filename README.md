@@ -100,11 +100,21 @@ A repeatable way to answer any design question. Each project README is written i
 
 Good next exercises. Design them on paper first, then reuse the patterns above.
 
-- **Storage & infrastructure:** Google Drive / Dropbox, distributed file system
-- **Search & recommendation:** Google Search, autocomplete (typeahead), recommendation system
-- **E-commerce:** shopping cart, payment system (see [Part 2 amazon](../system-design-eg-2/amazon) for a start)
-- **Real-time:** live streaming platform (see [Part 2 youtube](../system-design-eg-2/youtube) live), online multiplayer game (see [Part 2 poker](../system-design-eg-2/poker))
-- **Data processing:** log aggregation, metrics monitoring, distributed rate limiter
-- **Music streaming:** Spotify / Apple Music
+| Problem | Asked because it tests | Reuse from |
+|---|---|---|
+| **Rate limiter** (standalone, distributed) | Token bucket vs sliding window, Redis + Lua atomicity | [url-shortener](url-shortener) |
+| **Key-value store / distributed cache** | Consistent hashing, replication, quorums, eviction | [uber](uber) (consistent hashing), [url-shortener](url-shortener) (cache) |
+| **Distributed message queue** (Kafka) | Partitions, offsets, consumer groups, delivery guarantees | [messaging](messaging) |
+| **Google Drive / Dropbox** | Chunking, content-addressed dedupe, sync conflicts, metadata vs blobs | [messaging](messaging) (S3 media), [web-crawler](web-crawler) (content hashes) |
+| **Search autocomplete (typeahead)** | Trie / top-K per prefix, offline build, caching hot prefixes | [Part 2 amazon](../system-design-eg-2/amazon) (search) |
+| **Notification service** | Fan-out, priorities, retries, dedupe, user preferences | [messaging](messaging), [Part 2 twitter](../system-design-eg-2/twitter) |
+| **Payment system / wallet** | Idempotency, double-entry ledger, reconciliation | [splitwise](splitwise), [Part 2 amazon](../system-design-eg-2/amazon), [Part 2 poker](../system-design-eg-2/poker) |
+| **Ticketmaster / hotel booking** | Holds with expiry, no double booking, waiting room | [flight-booking](flight-booking) |
+| **Yelp / nearby places** | Geohash, quadtree, S2 / H3 | [google-maps](google-maps), [doordash](doordash) |
+| **Leaderboard, top-K / trending, ad click aggregation** | Sorted sets, Count-Min Sketch, windowed stream processing | [Part 2 poker](../system-design-eg-2/poker), [Part 2 youtube](../system-design-eg-2/youtube) |
+| **Metrics monitoring / log aggregation** | Time-series storage, downsampling, push vs pull, alerting | [doordash](doordash) (ClickHouse analytics) |
+| **Distributed job scheduler / code judge** | Leases, delayed queues, retries, sandboxing | [web-crawler](web-crawler) |
+| **Spotify** | Audio over CDN, playlists, collaborative filtering | [Part 2 netflix](../system-design-eg-2/netflix), [Part 2 instagram](../system-design-eg-2/instagram) |
+| **Stock exchange / matching engine** | Order book, deterministic single-threaded engine, event log | [Part 2 poker](../system-design-eg-2/poker) |
 
-[top.md](top.md) lists the most frequently asked problems and the concepts each one tests.
+[top.md](top.md) lists all of these and the concepts each one tests.

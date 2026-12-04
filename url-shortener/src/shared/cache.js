@@ -100,8 +100,28 @@ export class UrlCache {
     this.local?.delete(code);
     try {
       await this.redis.del(UrlCache.key(code));
+      // Deleting from Redis is not enough: every redirect server may still hold the link in
+      // its own L1 for up to 60 s, so a link just disabled as malware would keep redirecting.
+      // Broadcast the invalidation; each server drops its L1 copy (see subscribeToInvalidations).
+      await this.redis.publish(INVALIDATION_CHANNEL, code);
     } catch (err) {
-      console.error('[cache] redis del failed:', err.message);
+      console.error('[cache] redis invalidate failed:', err.message);
     }
   }
+
+  /**
+   * Drop L1 entries when any server invalidates a code. Needs a dedicated Redis connection,
+   * because a connection in subscriber mode can't run other commands. Pub/sub is
+   * fire-and-forget: a server that is disconnected misses messages, so the short L1 TTL
+   * stays as the safety net.
+   */
+  async subscribeToInvalidations(subscriber) {
+    if (!this.local) return;
+    subscriber.on('message', (channel, code) => {
+      if (channel === INVALIDATION_CHANNEL) this.local.delete(code);
+    });
+    await subscriber.subscribe(INVALIDATION_CHANNEL);
+  }
 }
+
+export const INVALIDATION_CHANNEL = 'url-invalidations';

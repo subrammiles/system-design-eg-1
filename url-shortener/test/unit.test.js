@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { decode, encode } from '../src/shared/base62.js';
 import { makeScrambler, RangeIdGenerator } from '../src/shared/idGenerator.js';
 import { normalizeUrl, validateAlias } from '../src/shared/urlUtils.js';
-import { LocalLru, NOT_FOUND } from '../src/shared/cache.js';
+import { LocalLru, NOT_FOUND, UrlCache } from '../src/shared/cache.js';
 import { metricsFor, parseUserAgent } from '../src/shared/clickEvents.js';
 import { AlreadyExistsError } from '../src/shared/urlRepository.js';
 import { ConflictError, Shortener } from '../src/url-service/shortener.js';
@@ -189,4 +189,31 @@ test('resolver coalesces concurrent misses into one DB read', async () => {
   const r = new Resolver({ repo, cache: fakeCache() });
   await Promise.all(Array.from({ length: 50 }, () => r.resolve('hot')));
   assert.equal(reads, 1);
+});
+
+test('invalidation is broadcast: other servers drop their L1 copy (disabled links stop redirecting)', async () => {
+  const { EventEmitter } = await import('node:events');
+  const bus = new EventEmitter();
+  const kv = new Map();
+  // Minimal fake Redis: shared key/value + pub/sub over one in-memory bus.
+  const fakeRedis = () => {
+    const r = new EventEmitter();
+    Object.assign(r, {
+      async get(k) { return kv.get(k) ?? null; },
+      async set(k, v) { kv.set(k, v); return 'OK'; },
+      async del(k) { kv.delete(k); return 1; },
+      async publish(ch, msg) { bus.emit('msg', ch, msg); return 1; },
+      async subscribe() { bus.on('msg', (ch, msg) => r.emit('message', ch, msg)); },
+    });
+    return r;
+  };
+  const opts = { redisTtlSeconds: 3600, negativeTtlSeconds: 60 };
+  const writer = new UrlCache({ redis: fakeRedis(), local: null, ...opts });
+  const redirectServer = new UrlCache({ redis: fakeRedis(), local: new LocalLru({ maxEntries: 10, ttlMs: 60_000 }), ...opts });
+  await redirectServer.subscribeToInvalidations(fakeRedis());
+
+  await writer.set('evil01', { long_url: 'https://malware.test/x' });
+  assert.equal((await redirectServer.get('evil01')).long_url, 'https://malware.test/x'); // now in L1
+  await writer.invalidate('evil01');
+  assert.equal(await redirectServer.get('evil01'), undefined, 'L1 copy must be dropped immediately, not after its 60 s TTL');
 });
