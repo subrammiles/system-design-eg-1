@@ -190,7 +190,7 @@ Saga / reconciliation with the payment provider
 
 Exactly-once effects on top of at-least-once delivery
 
-Where to see it here: splitwise (ledger), amazon (payment webhooks), poker (double-entry chips)
+Where to see it here: Part 2 payments (card vault + tokenization, PaymentIntent state machine, Stripe idempotency keys, database-enforced double-entry ledger, bank timeouts resolved by a reconciler, signed webhooks, payouts, settlement reconciliation), splitwise (ledger), amazon (payment webhooks), poker (double-entry chips)
 
 
 11. Booking and Reservations
@@ -207,7 +207,7 @@ Preventing double booking (locks, optimistic concurrency)
 
 Virtual waiting room for flash sales
 
-Where to see it here: Part 2 ticketmaster (atomic seat holds in Redis Lua, waiting room, Postgres as the final arbiter), flight-booking
+Where to see it here: Part 2 ticketmaster (atomic seat holds in Redis Lua, waiting room, Postgres as the final arbiter), Part 2 airbnb (date-range exclusion constraint, geohash search with availability, holds, instant book vs request-to-book, cancellation policies, double-blind reviews), flight-booking
 
 
 12. Proximity and Location Services
@@ -275,7 +275,7 @@ Delayed queues, retries with backoff
 
 Sandboxing untrusted code
 
-Where to see it here: web-crawler (leases, delayed retries), netflix and youtube (transcoding DAG workers)
+Where to see it here: web-crawler (leases, delayed retries), Part 2 llm-chat (leases with fencing tokens, requeue on expiry, priority queues), netflix and youtube (transcoding DAG workers)
 
 
 16. Music Streaming
@@ -297,6 +297,8 @@ Where to see it here: netflix (streaming + CDN), instagram (matrix factorization
 
 Design a Stock Exchange / Order Matching Engine
 
+Design a Stock Trading App (Robinhood / Zerodha)
+
 Concepts tested
 
 Order book, price-time priority matching
@@ -305,4 +307,27 @@ Single-threaded deterministic engine + event log
 
 Ultra-low latency, sequencing, replay
 
-Where to see it here: poker (deterministic event-sourced engine, one actor per table)
+Broker risk checks (buying power, no shorting), idempotent orders, real-time quotes to millions of phones
+
+Where to see it here: Part 2 trading (price-time priority engine, sequencer + journal replayed after kill -9, buying-power holds, collared market orders, self-trade prevention, conflated SSE quotes), poker (deterministic event-sourced engine, one actor per table)
+
+
+18. AI / LLM Systems
+
+Design ChatGPT (an LLM chat service)
+
+Design an LLM inference / serving platform
+
+Concepts tested
+
+Token streaming (SSE) that survives disconnects; resumable with Last-Event-ID
+
+GPU scheduling: priority tiers, admission control (429 + Retry-After), continuous batching slots
+
+KV-cache (prefix) reuse and affinity routing; prefill vs decode cost
+
+Context window management (truncation, summarization), conversation branches
+
+Worker failure mid-generation: leases, fencing tokens, resume; per-user token quotas and metering
+
+Where to see it here: Part 2 llm-chat (mock GPU workers or Claude, all of the above with kill -9 and freeze tests)

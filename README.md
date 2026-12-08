@@ -112,13 +112,13 @@ Good next exercises. Design them on paper first, then reuse the patterns above.
 | Problem | Asked because it tests | Reuse from |
 |---|---|---|
 | **Distributed message queue** (Kafka) | Partitions, offsets, consumer groups, delivery guarantees | [messaging](messaging), [notification-system](notification-system) (Redis Streams consumer groups, XAUTOCLAIM) |
-| **Payment system / wallet** | Idempotency, double-entry ledger, reconciliation | [splitwise](splitwise), [Part 2 amazon](../system-design-eg-2/amazon), [Part 2 poker](../system-design-eg-2/poker), [Part 2 ticketmaster](../system-design-eg-2/ticketmaster) (idempotent charges, refunds) |
-| **Hotel booking (Airbnb / Booking.com)** | Date-range availability, holds with expiry, overbooking policy | [Part 2 ticketmaster](../system-design-eg-2/ticketmaster), [flight-booking](flight-booking) |
-| **Yelp / nearby places** | Geohash, quadtree, S2 / H3 | [google-maps](google-maps), [doordash](doordash) |
+| **Yelp / nearby places** | Geohash, quadtree, S2 / H3 | [google-maps](google-maps), [doordash](doordash), [Part 2 airbnb](../system-design-eg-2/airbnb) (geohash radius search) |
 | **Leaderboard, top-K / trending, ad click aggregation** | Sorted sets, Count-Min Sketch, windowed stream processing | [Part 2 poker](../system-design-eg-2/poker), [Part 2 youtube](../system-design-eg-2/youtube) |
 | **Metrics monitoring / log aggregation** | Time-series storage, downsampling, push vs pull, alerting | [doordash](doordash) (ClickHouse analytics) |
-| **Distributed job scheduler / code judge** | Leases, delayed queues, retries, sandboxing | [web-crawler](web-crawler) |
+| **Distributed job scheduler / code judge** | Leases, delayed queues, retries, sandboxing | [web-crawler](web-crawler), [Part 2 llm-chat](../system-design-eg-2/llm-chat) (leases + fencing tokens, priority queues) |
 | **Spotify** | Audio over CDN, playlists, collaborative filtering | [Part 2 netflix](../system-design-eg-2/netflix), [Part 2 instagram](../system-design-eg-2/instagram) |
-| **Stock exchange / matching engine** | Order book, deterministic single-threaded engine, event log | [Part 2 poker](../system-design-eg-2/poker) |
+
+Built since this list was written, in Part 2: [payments (Stripe)](../system-design-eg-2/payments),
+[stock trading + exchange](../system-design-eg-2/trading), [ChatGPT-style LLM chat](../system-design-eg-2/llm-chat) and [Airbnb](../system-design-eg-2/airbnb).
 
 [top.md](top.md) lists all of these and the concepts each one tests.
